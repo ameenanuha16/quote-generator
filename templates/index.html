@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Quote Generator</title>
+<style>
+body{font-family:sans-serif;max-width:600px;margin:40px auto;padding:20px;background:#f8f5ff}
+.card{background:white;padding:30px;border-radius:15px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,0.1)}
+.quote{font-size:22px;font-weight:bold}
+.author{color:#666;margin-top:10px}
+button{background:#7c3aed;color:white;border:none;padding:12px 25px;border-radius:10px;font-size:16px;cursor:pointer;margin-top:20px}
+.history{margin-top:30px;background:white;padding:20px;border-radius:15px}
+.item{border-bottom:1px solid #eee;padding:10px 0}
+.item small{color:#888}
+a{color:#7c3aed;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>✨ Daily Quote</h1>
+{% if latest %}
+<p class="quote">"{{ latest['quote'] }}"</p>
+<p class="author">— {{ latest['author'] }}</p>
+{% else %}
+<p class="quote">Click below to get your first quote!</p>
+{% endif %}
+<form method="POST"><button type="submit">Generate New Quote 🔄</button></form>
+</div>
+<div class="history">
+<h3>History <a href="/clear" style="float:right;">Clear All</a></h3>
+{% for h in history %}
+<div class="item"><b>"{{ h['quote'] }}"</b><br><small>— {{ h['author'] }} | {{ h['created_at'] }}</small></div>
+{% else %}<p>No history yet.</p>{% endfor %}
+</div>
+</body>
+</html>
