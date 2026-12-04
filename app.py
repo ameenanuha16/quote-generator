@@ -1,65 +1,41 @@
-from flask import Flask, render_template, request, redirect, url_for
-import sqlite3
-import os
+from flask import Flask, render_template, session, redirect, url_for
 import random
+from datetime import datetime
 
 app = Flask(__name__)
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "quotes.db")
+app.secret_key = "quote-secret-key"
 
-QUOTES = [
+quotes = [
     ("Believe you can and you're halfway there.", "Theodore Roosevelt"),
-    ("The only way to do great work is to love what you do.", "Steve Jobs"),
-    ("It always seems impossible until it's done.", "Nelson Mandela"),
-    ("Don't watch the clock; do what it does. Keep going.", "Sam Levenson"),
     ("Success is not final, failure is not fatal.", "Winston Churchill"),
-    ("Hard work beats talent when talent doesn't work hard.", "Tim Notke"),
+    ("It always seems impossible until it's done.", "Nelson Mandela"),
     ("Dream big and dare to fail.", "Norman Vaughan"),
+    ("Hard work beats talent.", "Tim Notke"),
     ("Stay hungry, stay foolish.", "Steve Jobs"),
-    ("What we think, we become.", "Buddha"),
-    ("The best way out is always through.", "Robert Frost"),
+    ("The best way to predict the future is to create it.", "Abraham Lincoln"),
+    ("Do what you can, with what you have, where you are.", "Theodore Roosevelt"),
+    ("Small steps every day lead to big changes.", "Unknown"),
+    ("You are stronger than you think.", "Unknown"),
 ]
 
-def create_database():
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            quote TEXT NOT NULL,
-            author TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    conn.commit()
-    conn.close()
+@app.route('/')
+def index():
+    quote, author = random.choice(quotes)
+    time_now = datetime.now().strftime("%I:%M %p")
 
-create_database()
+    if 'history' not in session:
+        session['history'] = []
 
-@app.route("/", methods=["GET", "POST"])
-def home():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    if request.method == "POST":
-        quote, author = random.choice(QUOTES)
-        cursor.execute("INSERT INTO history (quote, author) VALUES (?, ?)", (quote, author))
-        conn.commit()
-        conn.close()
-        return redirect(url_for("home"))
-    cursor.execute("SELECT * FROM history ORDER BY id DESC LIMIT 1")
-    latest = cursor.fetchone()
-    cursor.execute("SELECT * FROM history ORDER BY id DESC LIMIT 20")
-    history = cursor.fetchall()
-    conn.close()
-    return render_template("index.html", latest=latest, history=history)
+    history = session['history']
+    history.insert(0, [quote, author, time_now])
+    session['history'] = history[:5]
 
-@app.route("/clear")
+    return render_template('index.html', quote=quote, author=author, history=session['history'])
+
+@app.route('/clear')
 def clear():
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("DELETE FROM history")
-    conn.commit()
-    conn.close()
-    return redirect(url_for("home"))
+    session.pop('history', None)
+    return redirect(url_for('index'))
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     app.run(debug=True)
